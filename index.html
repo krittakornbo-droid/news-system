@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+box-sizing:border-box;
+margin:0;
+padding:0;
+font-family:'Prompt', sans-serif;
+}
+
+body{
+background:#fff;
+}
+
+/* WRAPPER */
+.news-wrapper{
+max-width:1100px;
+margin:auto;
+padding:15px 10px;
+overflow:hidden;
+}
+
+/* ROW */
+.news-row{
+display:flex;
+gap:12px;
+transition:0.3s;
+}
+
+/* CARD */
+.news-card{
+flex:1;
+opacity:.6;
+transform:scale(.95);
+transition:.3s;
+cursor:pointer;
+text-decoration:none;
+color:inherit;
+}
+
+.news-card.active{
+opacity:1;
+transform:scale(1.05);
+}
+
+.card{
+border:1px solid #eee;
+border-radius:12px;
+overflow:hidden;
+background:#fff;
+display:flex;
+flex-direction:column;
+height:100%;
+}
+
+.news-img{
+width:100%;
+aspect-ratio:16/9;
+background-size:cover;
+background-position:center;
+background-color:#eee;
+}
+
+.news-content{
+padding:12px;
+display:flex;
+flex-direction:column;
+flex:1;
+}
+
+.news-date{
+font-size:12px;
+color:#888;
+margin-bottom:5px;
+}
+
+.news-title{
+font-size:14px;
+font-weight:500;
+margin-bottom:6px;
+line-height:1.4;
+}
+
+.news-desc{
+font-size:12px;
+color:#555;
+margin-bottom:8px;
+}
+
+.readmore{
+margin-top:auto;
+font-size:12px;
+color:#066664;
+}
+
+/* MOBILE */
+@media(max-width:768px){
+.news-row{
+overflow-x:auto;
+}
+.news-card{
+flex:0 0 80%;
+opacity:1;
+transform:none;
+}
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="news-wrapper">
+<div id="row" class="news-row">
+<div style="padding:30px;text-align:center;width:100%">กำลังโหลด...</div>
+</div>
+</div>
+
+<script>
+
+const API_URL = "https://script.google.com/macros/s/AKfycbwSDT6KbLDQZl32IWpPW0PqgZePe34CgN-D8lOwcTHREjI3st1OSIoFpvnkYHbfRXY/exec";
+
+const row = document.getElementById("row");
+
+let lastUpdated = "";
+let data = [];
+
+/* ===== FIX IMAGE ===== */
+function fixImageURL(url){
+if(!url) return "https://via.placeholder.com/400x225";
+
+if(url.includes("drive.google.com")){
+let id = url.match(/[-\w]{25,}/);
+if(id) return `https://drive.google.com/thumbnail?id=${id[0]}`;
+}
+return url;
+}
+
+/* ===== DATE ===== */
+function parseDate(d){
+if(!d) return new Date(0);
+if(d.includes("/")){
+let p = d.split("/");
+return new Date(p[2], p[1]-1, p[0]);
+}
+return new Date(d);
+}
+
+/* ===== LOAD ===== */
+async function load(){
+
+try{
+
+const res = await fetch(API_URL + "?t=" + Date.now(), {
+cache: "no-store"
+});
+
+const json = await res.json();
+
+if(json.lastUpdated === lastUpdated) return;
+
+lastUpdated = json.lastUpdated;
+
+data = json.data
+.filter(n=>n.title)
+.sort((a,b)=>parseDate(b.date)-parseDate(a.date))
+.slice(0,3);
+
+render();
+
+}catch(e){
+row.innerHTML = "<div style='padding:30px;text-align:center;'>โหลดข้อมูลไม่สำเร็จ</div>";
+}
+
+}
+
+/* ===== RENDER ===== */
+function render(){
+
+row.innerHTML="";
+
+data.forEach((n,i)=>{
+
+row.innerHTML += `
+<a class="news-card ${i===0?'active':''}" href="${n.link||'#'}" target="_blank">
+<div class="card">
+
+<div class="news-img" style="background-image:url('${fixImageURL(n.image)}')"></div>
+
+<div class="news-content">
+<div class="news-date">${n.date||""}</div>
+<div class="news-title">${n.title||""}</div>
+<div class="news-desc">${truncate(n.desc,70)}</div>
+<span class="readmore">อ่านเพิ่มเติม →</span>
+</div>
+
+</div>
+</a>
+`;
+
+});
+
+}
+
+/* ===== AUTO UPDATE (เร็วขึ้น) ===== */
+setInterval(load, 3000);
+
+/* ===== UTIL ===== */
+function truncate(t,l){
+return t && t.length>l ? t.substring(0,l)+"..." : t;
+}
+
+/* ===== INIT ===== */
+load();
+
+</script>
+
+</body>
+</html>
